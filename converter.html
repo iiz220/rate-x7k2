@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>محول العملات الذكي</title>
+<style>
+:root{--bg:#0e1116;--card:#171b22;--input:#222834;--border:#313947;--text:#f2f4f8;--muted:#8b95a5;--accent:#3ecf8e;--danger:#e5484d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+:root[data-theme="light"]{--bg:#eef1f5;--card:#fff;--input:#eef1f5;--border:#d5dae2;--text:#18202b;--muted:#64708a;--accent:#14915c;color-scheme:light}
+*{box-sizing:border-box}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:16px;transition:background .3s,color .3s}
+.app{width:100%;max-width:460px;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:24px}
+.btns{display:flex;gap:8px}
+.chip{background:var(--input);color:var(--text);border:1px solid var(--border);padding:8px 12px;border-radius:10px;font-size:14px;cursor:pointer}
+.chip:hover{border-color:var(--accent)}
+h1{font-size:18px;margin:0 0 16px;text-align:center}
+.result{text-align:center;min-height:110px;display:flex;flex-direction:column;justify-content:center;gap:6px;margin-bottom:20px}
+.big{font-size:30px;font-weight:700;color:var(--accent);word-break:break-all}
+.sub{font-size:13px;color:var(--muted)}
+.usd{font-size:16px;font-weight:600}
+.row{display:flex;gap:10px}
+input,select{background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:14px;font-size:17px;font-family:inherit;outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+#amount{flex:1.4;min-width:0;text-align:center}
+#cur{flex:1;min-width:0}
+.seg{display:flex;gap:6px;justify-content:center;margin-bottom:14px}.seg .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}.swap{display:block;margin:0 auto 12px;font-size:18px}
+.comm{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;font-size:13px;color:var(--muted)}.comm input{width:90px;padding:8px;font-size:14px;text-align:center}
+.acts{display:flex;gap:8px;margin-top:12px}.acts .chip{flex:1}.hist{margin-top:16px;font-size:12px;color:var(--muted)}.hist div{padding:6px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px}.hist b{color:var(--text);font-weight:600}
+.note{margin:16px 0 0;font-size:11px;color:var(--muted);text-align:center}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);align-items:center;justify-content:center;padding:16px}
+.mc{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px;width:100%;max-width:340px;text-align:center}
+.mc h3{margin:0 0 12px;font-size:16px}
+.mc label{display:block;text-align:start;font-size:13px;color:var(--muted);margin:12px 0 4px}
+.mc input{width:100%;text-align:center}
+.mb{display:flex;gap:10px;margin-top:18px}
+.mb button{flex:1;padding:12px;border:0;border-radius:10px;color:#fff;font-size:15px;cursor:pointer}
+.save{background:var(--accent)}.back{background:var(--danger)}.reset{background:var(--input)!important;color:var(--text)!important;border:1px solid var(--border)!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="bar">
+    <div class="chip" id="rateText" onclick="openModal()"></div>
+    <div class="btns">
+      <button class="chip" id="langBtn" onclick="toggleLang()">EN</button>
+      <button class="chip" id="themeBtn" onclick="toggleTheme()">☀️</button>
+    </div>
+  </div>
+  <div class="seg"><button class="chip" id="segS" onclick="setReg(0)"></button><button class="chip" id="segA" onclick="setReg(1)"></button></div>
+  <h1 id="title"></h1>
+  <div class="result">
+    <div class="big" id="yerOut">0</div>
+    <div class="sub" id="yerWords"></div>
+    <div class="usd" id="usdOut"></div>
+    <div class="sub" id="netOut" style="font-size:14px"></div>
+  </div>
+  <button class="chip swap" onclick="swap()" aria-label="swap">⇄</button>
+  <div class="row">
+    <input type="number" id="amount" placeholder="0.00" inputmode="decimal" oninput="convert()" onchange="addHist()">
+    <select id="cur" onchange="convert()"></select>
+  </div>
+  <div class="comm"><span id="commL"></span><input type="number" id="comm" min="0" max="100" step="0.1" placeholder="0" inputmode="decimal" oninput="setComm()"></div>
+  <div class="acts"><button class="chip" id="favBtn" onclick="toggleFav()"></button><button class="chip" id="copyBtn" onclick="copyRes()"></button></div>
+  <div class="hist" id="hist"></div>
+  <p class="note" id="note"></p>
+</div>
+
+<div class="modal" id="modal">
+  <div class="mc">
+    <h3 id="mTitle"></h3>
+    <label id="l1"></label><input type="number" id="yerIn" inputmode="decimal">
+    <label id="l2"></label><input type="number" id="curIn" inputmode="decimal">
+    <div class="mb">
+      <button class="back" onclick="closeModal()" id="bBack"></button>
+      <button class="reset" onclick="resetRates()" id="bReset"></button>
+      <button class="save" onclick="saveRates()" id="bSave"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+// عدد الوحدات من كل عملة مقابل 1 دولار (أسعار تقريبية، قابلة للتعديل)
+const DEF={USD:1,SAR:3.75,CNY:7.1,TRY:42,
+AED:3.6725,AFN:68,ALL:83,AMD:385,ANG:1.79,AOA:912,ARS:1450,AUD:1.52,AWG:1.79,AZN:1.7,BAM:1.68,BBD:2,BDT:122,BGN:1.68,BHD:.376,BIF:2950,BMD:1,BND:1.3,BOB:6.9,BRL:5.4,BSD:1,BTN:88,BWP:13.5,BYN:3.3,BZD:2,CAD:1.4,CDF:2250,CHF:.8,CLP:940,COP:3900,CRC:500,CUP:24,CVE:95,CZK:21,DJF:177.7,DKK:6.4,DOP:63,DZD:130,EGP:47.5,ERN:15,ETB:150,EUR:.86,FJD:2.27,GBP:.76,GEL:2.7,GHS:11,GIP:.76,GMD:72,GNF:8700,GTQ:7.65,GYD:209,HKD:7.78,HNL:26.3,HTG:131,HUF:335,IDR:16600,ILS:3.25,INR:89,IQD:1310,IRR:1000000,ISK:127,JMD:160,JOD:.709,JPY:156,KES:129,KGS:87.5,KHR:4020,KMF:423,KPW:900,KRW:1470,KWD:.307,KYD:.83,KZT:520,LAK:21700,LBP:89500,LKR:305,LRD:183,LSL:17.3,LYD:5.4,MAD:9.2,MDL:17,MGA:4500,MKD:53,MMK:2100,MNT:3600,MOP:8,MRU:40,MUR:45.5,MVR:15.4,MWK:1740,MXN:18.4,MYR:4.15,MZN:63.9,NAD:17.3,NGN:1450,NIO:36.8,NOK:10.2,NPR:141,NZD:1.75,OMR:.385,PAB:1,PEN:3.37,PGK:4.2,PHP:59,PKR:281,PLN:3.65,PYG:7100,QAR:3.64,RON:4.37,RSD:101,RUB:79,RWF:1450,SBD:8.3,SCR:14.5,SDG:600,SEK:9.4,SGD:1.3,SHP:.76,SLE:23,SOS:571,SRD:38,SSP:4500,STN:21,SYP:11000,SZL:17.3,THB:32.4,TJS:9.2,TMT:3.5,TND:2.9,TOP:2.4,TTD:6.8,TWD:31.3,TZS:2450,UAH:42,UGX:3550,UYU:40,UZS:12000,VES:250,VND:26300,VUV:121,WST:2.7,XAF:565,XCD:2.7,XOF:565,XPF:103,ZAR:17.3,ZMW:22,ZWL:26};
+const TOP=['CNY','SAR','USD','TRY'];
+const T={ar:{title:'أدخل العملة',yer:'ريال يمني',usd:'دولار',words:'تفقيط: ',ph:'🔍 ابحث عن عملة',fav:'☆ تثبيت',unfav:'★ إزالة',copy:'📋 نسخ',copied:'✓ تم النسخ',hist:'آخر العمليات',clear:'مسح',favG:'المفضلة',top:'الأساسية',titleR:'أدخل المبلغ باليمني',commL:'عمولة الحوالة %',net:'الصافي بعد العمولة: ',reg:['صنعاء','عدن'],rate:'1$ = {r} ريال يمني ⚙️',mt:'تعديل الأسعار',l1:'سعر الدولار مقابل الريال اليمني ({g})',l2:'سعر {c} مقابل 1 دولار',back:'رجوع',save:'حفظ',reset:'استعادة',note:'الأسعار تقريبية ثابتة وقابلة للتعديل يدوياً',th:['ألف','مليون','مليار']},
+en:{title:'Enter currency',yer:'YER',usd:'USD',words:'In words: ',ph:'🔍 Search currency',fav:'☆ Favorite',unfav:'★ Remove',copy:'📋 Copy',copied:'✓ Copied',hist:'Recent',clear:'Clear',favG:'Favorites',top:'Main',titleR:'Enter amount in YER',commL:'Transfer fee %',net:'Net after fee: ',reg:['Sana’a','Aden'],rate:'1$ = {r} YER ⚙️',mt:'Edit rates',l1:'USD to Yemeni rial rate ({g})',l2:'{c} per 1 USD',back:'Back',save:'Save',reset:'Reset',note:'Rates are approximate, fixed and manually editable',th:['Thousand','Million','Billion']}};
+let lang='ar',theme='dark',yerS=530,yerA=1600,reg=0,rev=false,yer=530,favs=[],hist=[],comm=0,R={...DEF};
+function setYer(){yer=reg?yerA:yerS}
+const $=id=>document.getElementById(id);
+try{const s=JSON.parse(localStorage.getItem('cc_v2')||'null');if(s){yerS=s.yerS||yerS;yerA=s.yerA||yerA;reg=s.reg||0;favs=s.favs||[];hist=s.hist||[];comm=s.comm||0;R={...DEF,...s.R};lang=s.lang||lang;theme=s.theme||theme}}catch(e){}
+function persist(){try{localStorage.setItem('cc_v2',JSON.stringify({yerS,yerA,reg,R,lang,theme,favs,hist,comm}))}catch(e){}}
+function tafqeet(n){
+  if(!n)return 'صفر';
+  if(n>=1e15)return n.toLocaleString('en-US');
+  const O=['','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'];
+  const Tn=['','','عشرون','ثلاثون','أربعون','خمسون','ستون','سبعون','ثمانون','تسعون'];
+  const H=['','مائة','مئتان','ثلاثمائة','أربعمائة','خمسمائة','ستمائة','سبعمائة','ثمانمائة','تسعمائة'];
+  const S=[['ألف','ألفان','آلاف','ألفاً'],['مليون','مليونان','ملايين','مليوناً'],['مليار','ملياران','مليارات','ملياراً'],['تريليون','تريليونان','تريليونات','تريليوناً']];
+  const b=x=>{const r=x%100;const s=r<20?O[r]:(O[r%10]?O[r%10]+' و':'')+Tn[r/10|0];return [H[x/100|0],s].filter(Boolean).join(' و')};
+  const parts=[];let i=0;
+  while(n>0){const g=n%1000;n=Math.floor(n/1000);if(g){if(i===0)parts.unshift(b(g));else{const s=S[i-1];parts.unshift(g===1?s[0]:g===2?s[1]:g<=10?b(g)+' '+s[2]:b(g)+' '+s[3])}}i++}
+  return parts.join(' و');
+}
+function nameEn(c){try{return new Intl.DisplayNames(['en'],{type:'currency'}).of(c)}catch(e){return ''}}
+function build(){
+  const sel=$('cur'),keep=sel.value||'SAR',q='',t=T[lang];sel.innerHTML='';
+  const ok=c=>!q||(c+' '+names(c)+' '+nameEn(c)).toLowerCase().includes(q);
+  const add=(p,c)=>{const o=document.createElement('option');o.value=c;o.textContent=(favs.includes(c)?'★ ':'')+c+' — '+names(c);p.appendChild(o)};
+  const grp=(l,list)=>{if(!list.length)return;const g=document.createElement('optgroup');g.label=l;list.forEach(c=>add(g,c));sel.appendChild(g)};
+  grp(t.top,TOP.filter(ok));
+  grp(t.favG,favs.filter(c=>R[c]&&!TOP.includes(c)&&ok(c)));
+  grp(t.others,Object.keys(R).filter(c=>!TOP.includes(c)&&!favs.includes(c)&&ok(c)).sort());
+  if([...sel.options].some(o=>o.value===keep))sel.value=keep;
+  updFav();
+}
+function filterList(){build();convert()}
+function updFav(){$('favBtn').textContent=favs.includes($('cur').value)?T[lang].unfav:T[lang].fav}
+function toggleFav(){const c=$('cur').value;if(!c)return;favs=favs.includes(c)?favs.filter(x=>x!==c):[...favs,c];persist();build();convert()}
+function addHist(){
+  const a=$('amount').value;if(!(parseFloat(a)>0))return;
+  const e={a,c:$('cur').value,rev,out:$('yerOut').textContent};
+  if(hist[0]&&JSON.stringify(hist[0])===JSON.stringify(e))return;
+  hist=[e,...hist].slice(0,5);persist();renderHist();
+}
+function renderHist(){
+  const h=$('hist');h.innerHTML='';if(!hist.length)return;
+  const t=T[lang],head=document.createElement('div');
+  head.innerHTML='<b></b><span class="chip" style="padding:2px 8px;font-size:11px;cursor:pointer"></span>';
+  head.children[0].textContent=t.hist;head.children[1].textContent=t.clear;head.children[1].onclick=()=>{hist=[];persist();renderHist()};
+  h.appendChild(head);
+  hist.forEach(e=>{const d=document.createElement('div');d.innerHTML='<span></span><b></b>';d.children[0].textContent=e.a+' '+(e.rev?'YER':e.c);d.children[1].textContent=e.out;h.appendChild(d)});
+}
+function copyRes(){
+  const a=$('amount').value;if(!a)return;
+  const c=$('cur').value,w=$('yerWords').textContent;
+  const txt=a+' '+(rev?'YER':c)+' = '+$('yerOut').textContent+(w?'\n'+w:'');
+  const done=()=>{$('copyBtn').textContent=T[lang].copied;setTimeout(()=>{$('copyBtn').textContent=T[lang].copy},1500)};
+  const fb=()=>{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){}ta.remove()};
+  try{navigator.clipboard.writeText(txt).then(done,fb)}catch(e){fb()}
+  addHist();
+}
+function setComm(){const v=parseFloat($('comm').value);comm=Math.max(0,Math.min(100,isNaN(v)?0:v));persist();convert()}
+function setReg(i){reg=i;persist();applyLang()}
+function swap(){rev=!rev;$('amount').placeholder=rev?'YER':'0.00';applyLang()}
+
+function names(code){try{return new Intl.DisplayNames([lang],{type:'currency'}).of(code)}catch(e){return code}}
+function buildSelect(){
+  const sel=$('cur'),keep=sel.value||'SAR';sel.innerHTML='';
+  const add=(parent,c)=>{const o=document.createElement('option');o.value=c;o.textContent=c+' — '+names(c);parent.appendChild(o)};
+  TOP.forEach(c=>add(sel,c));
+  const g=document.createElement('optgroup');g.label=lang==='ar'?'باقي العملات':'All other currencies';
+  Object.keys(R).filter(c=>!TOP.includes(c)).sort().forEach(c=>add(g,c));
+  sel.appendChild(g);sel.value=keep;
+}
+function words(n){
+  const t=T[lang].th;
+  if(n>=1e9)return (n/1e9).toFixed(2)+' '+t[2];
+  if(n>=1e6)return (n/1e6).toFixed(2)+' '+t[1];
+  if(n>=1e3)return (n/1e3).toFixed(1)+' '+t[0];
+  return String(n);
+}
+function convert(){
+  const a=parseFloat($('amount').value)||0,c=$('cur').value||'SAR',t=T[lang];
+  const fmt=(n,d)=>n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+  $('title').textContent=rev?t.titleR:t.title+': '+names(c);
+  let y,usd;
+  if(rev){usd=a/yer;y=Math.round(a);$('yerOut').textContent=fmt(usd*R[c],2)+' '+c}
+  else{usd=a/R[c];y=Math.round(usd*yer);$('yerOut').textContent=fmt(y,0)+' '+t.yer}
+  $('yerWords').textContent=a?t.words+(lang==='ar'?tafqeet(y)+' ريال يمني':words(y)+' YER'):'';
+  $('usdOut').textContent='$'+fmt(usd,2)+' '+t.usd;
+  const resV=rev?usd*R[c]:y,d=rev?2:0;
+  $('netOut').textContent=comm>0&&a?t.net+fmt(resV*(1-comm/100),d)+' '+(rev?c:t.yer):'';updFav();
+}
+function applyLang(){
+  const t=T[lang];
+  document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+  $('langBtn').textContent=lang==='ar'?'EN':'AR';
+  $('title').textContent=rev?t.titleR:t.title;$('note').textContent=t.note;
+  setYer();$('rateText').textContent=t.rate.replace('{r}',yer);$('segS').textContent=t.reg[0];$('segA').textContent=t.reg[1];$('segS').classList.toggle('on',!reg);$('segA').classList.toggle('on',!!reg);
+  $('mTitle').textContent=t.mt;$('l1').textContent=t.l1.replace('{g}',t.reg[reg]);
+  $('copyBtn').textContent=t.copy;renderHist();$('commL').textContent=t.commL;$('comm').value=comm||'';$('bBack').textContent=t.back;$('bSave').textContent=t.save;$('bReset').textContent=t.reset;
+  build();convert();
+}
+function applyTheme(){
+  document.documentElement.dataset.theme=theme;
+  $('themeBtn').textContent=theme==='dark'?'☀️':'🌙';
+}
+function toggleLang(){lang=lang==='ar'?'en':'ar';persist();applyLang()}
+function toggleTheme(){theme=theme==='dark'?'light':'dark';persist();applyTheme()}
+function openModal(){
+  const c=$('cur').value;
+  $('yerIn').value=yer;$('curIn').value=R[c];
+  $('l2').textContent=T[lang].l2.replace('{c}',c);
+  $('modal').style.display='flex';
+}
+function closeModal(){$('modal').style.display='none'}
+function saveRates(){
+  const y=parseFloat($('yerIn').value),r=parseFloat($('curIn').value),c=$('cur').value;
+  if(y>0){if(reg)yerA=y;else yerS=y}if(r>0)R[c]=r;
+  persist();closeModal();applyLang();
+}
+function resetRates(){yerS=530;yerA=1600;R={...DEF};persist();closeModal();applyLang()}
+applyTheme();applyLang();
+</script>
+</body>
+</html>
